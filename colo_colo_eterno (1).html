@@ -1,0 +1,562 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Club Social y Deportivo Colo-Colo - El Eterno Campeón</title>
+    <style>
+        :root {
+            --white: #ffffff;
+            --black: #000000;
+            --accent: #000000;
+            --secondary: #ffffff;
+            --gray: #e0e0e0;
+        }
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--white);
+            color: var(--black);
+            line-height: 1.6;
+        }
+        header {
+            background: linear-gradient(to bottom, var(--black), var(--accent));
+            color: var(--white);
+            padding: 2rem;
+            text-align: center;
+            animation: fadeIn 1s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        nav {
+            background-color: var(--accent);
+            padding: 0.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        nav li {
+            margin: 0 0.5rem;
+        }
+        nav a {
+            color: var(--white);
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.3s, transform 0.3s;
+        }
+        nav a:hover {
+            color: var(--gray);
+            transform: scale(1.1);
+        }
+        main {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        section {
+            background: var(--white);
+            border: 1px solid var(--black);
+            padding: 1rem;
+            border-radius: 10px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+            max-height: 400px;
+        }
+        section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        h2, h3 {
+            color: var(--black);
+            border-bottom: 3px solid var(--secondary);
+            padding-bottom: 0.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+        th, td {
+            border: 1px solid var(--black);
+            padding: 0.4rem;
+            text-align: left;
+        }
+        th {
+            background: var(--gray);
+        }
+        .title-detail {
+            display: none;
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: var(--gray);
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+        .title-btn {
+            background: var(--black);
+            color: var(--white);
+            border: none;
+            padding: 0.2rem 0.4rem;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            margin-left: 0.3rem;
+        }
+        .title-btn:hover {
+            background: var(--secondary);
+            color: var(--black);
+        }
+        button {
+            background: var(--black);
+            color: var(--white);
+            border: none;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: var(--secondary);
+            color: var(--black);
+        }
+        #matches, #quiz-result, #results, #stats {
+            margin-top: 1rem;
+            display: none;
+        }
+        #static-results ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        #static-results li {
+            background: var(--gray);
+            margin: 0.5rem 0;
+            padding: 0.5rem;
+            border-radius: 5px;
+        }
+        @media (max-width: 768px) {
+            nav ul {
+                flex-direction: column;
+            }
+            main {
+                grid-template-columns: 1fr;
+                padding: 0.5rem;
+            }
+            table {
+                font-size: 0.7rem;
+            }
+            section {
+                max-height: none;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <h1>Club Social y Deportivo Colo-Colo</h1>
+        <p>El Eterno Campeón - Fundado el 19 de abril de 1925</p>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="#historia">Historia</a></li>
+            <li><a href="#titulos">Títulos</a></li>
+            <li><a href="#jugadores-historicos">Jugadores Históricos</a></li>
+            <li><a href="#jugadores-actuales">Plantilla Actual</a></li>
+            <li><a href="#estadisticas">Estadísticas</a></li>
+            <li><a href="#resultados">Resultados</a></li>
+            <li><a href="#femenino">Fútbol Femenino</a></li>
+            <li><a href="#inferiores">Inferiores</a></li>
+            <li><a href="#otras-ramas">Otras Ramas</a></li>
+            <li><a href="#fan-quiz">Trivia</a></li>
+        </ul>
+    </nav>
+    <main>
+        <section id="historia">
+            <h2>Historia</h2>
+            <p>Fundado en 1925 por David Arellano, Colo-Colo es el club más laureado de Chile, con hitos como la Copa Libertadores 1991 y múltiples títulos nacionales.</p>
+        </section>
+        <section id="titulos">
+            <h2>Títulos Principales</h2>
+            <h3>Primera División (34 títulos)</h3>
+            <table>
+                <tr><th>Año</th><th>Detalles</th></tr>
+                <tr><td>1937</td><td><button class="title-btn" onclick="showTitleDetail('p1937')">Ver</button><div class="title-detail" id="p1937">Primer título profesional, invicto.</div></td></tr>
+                <tr><td>1939</td><td><button class="title-btn" onclick="showTitleDetail('p1939')">Ver</button><div class="title-detail" id="p1939">Entrenador: Francisco Platko.</div></td></tr>
+                <tr><td>1941</td><td><button class="title-btn" onclick="showTitleDetail('p1941')">Ver</button><div class="title-detail" id="p1941">Invicto, mejor campaña histórica.</div></td></tr>
+                <tr><td>1944</td><td><button class="title-btn" onclick="showTitleDetail('p1944')">Ver</button><div class="title-detail" id="p1944">Título nacional.</div></td></tr>
+                <tr><td>1947</td><td><button class="title-btn" onclick="showTitleDetail('p1947')">Ver</button><div class="title-detail" id="p1947">Consolidación en era profesional.</div></td></tr>
+                <tr><td>1953</td><td><button class="title-btn" onclick="showTitleDetail('p1953')">Ver</button><div class="title-detail" id="p1953">Con Jorge Robledo.</div></td></tr>
+                <tr><td>1956</td><td><button class="title-btn" onclick="showTitleDetail('p1956')">Ver</button><div class="title-detail" id="p1956">Con Jorge Robledo.</div></td></tr>
+                <tr><td>1960</td><td><button class="title-btn" onclick="showTitleDetail('p1960')">Ver</button><div class="title-detail" id="p1960">Título en era moderna.</div></td></tr>
+                <tr><td>1963</td><td><button class="title-btn" onclick="showTitleDetail('p1963')">Ver</button><div class="title-detail" id="p1963">103 goles; Álvarez 37 goles.</div></td></tr>
+                <tr><td>1970</td><td><button class="title-btn" onclick="showTitleDetail('p1970')">Ver</button><div class="title-detail" id="p1970">Décimo título.</div></td></tr>
+                <tr><td>1972</td><td><button class="title-btn" onclick="showTitleDetail('p1972')">Ver</button><div class="title-detail" id="p1972">Entrenador: Luis Alamos; con Caszely y Valdés.</div></td></tr>
+                <tr><td>1979</td><td><button class="title-btn" onclick="showTitleDetail('p1979')">Ver</button><div class="title-detail" id="p1979">Con Caszely y Vasconcelos.</div></td></tr>
+                <tr><td>1981</td><td><button class="title-btn" onclick="showTitleDetail('p1981')">Ver</button><div class="title-detail" id="p1981">Entrenador: Pedro García.</div></td></tr>
+                <tr><td>1983</td><td><button class="title-btn" onclick="showTitleDetail('p1983')">Ver</button><div class="title-detail" id="p1983">Entrenador: Pedro García.</div></td></tr>
+                <tr><td>1986</td><td><button class="title-btn" onclick="showTitleDetail('p1986')">Ver</button><div class="title-detail" id="p1986">Entrenador: Arturo Salah.</div></td></tr>
+                <tr><td>1989</td><td><button class="title-btn" onclick="showTitleDetail('p1989')">Ver</button><div class="title-detail" id="p1989">Tricampeonato con Salah.</div></td></tr>
+                <tr><td>1990</td><td><button class="title-btn" onclick="showTitleDetail('p1990')">Ver</button><div class="title-detail" id="p1990">Bicampeonato con Jozić.</div></td></tr>
+                <tr><td>1991</td><td><button class="title-btn" onclick="showTitleDetail('p1991')">Ver</button><div class="title-detail" id="p1991">Tricampeonato con Jozić.</div></td></tr>
+                <tr><td>1993</td><td><button class="title-btn" onclick="showTitleDetail('p1993')">Ver</button><div class="title-detail" id="p1993">Último con Jozić.</div></td></tr>
+                <tr><td>1996</td><td><button class="title-btn" onclick="showTitleDetail('p1996')">Ver</button><div class="title-detail" id="p1996">Entrenador: Gustavo Benítez.</div></td></tr>
+                <tr><td>Clausura 1997</td><td><button class="title-btn" onclick="showTitleDetail('c1997')">Ver</button><div class="title-detail" id="c1997">Con Benítez.</div></td></tr>
+                <tr><td>1998</td><td><button class="title-btn" onclick="showTitleDetail('p1998')">Ver</button><div class="title-detail" id="p1998">Con Benítez.</div></td></tr>
+                <tr><td>Clausura 2002</td><td><button class="title-btn" onclick="showTitleDetail('c2002')">Ver</button><div class="title-detail" id="c2002">En quiebra; entrenador: Jaime Pizarro.</div></td></tr>
+                <tr><td>Apertura 2006</td><td><button class="title-btn" onclick="showTitleDetail('a2006')">Ver</button><div class="title-detail" id="a2006">Tetracampeonato con Borghi; venció U. de Chile en penales.</div></td></tr>
+                <tr><td>Clausura 2006</td><td><button class="title-btn" onclick="showTitleDetail('c2006')">Ver</button><div class="title-detail" id="c2006">71 goles; con Borghi.</div></td></tr>
+                <tr><td>Apertura 2007</td><td><button class="title-btn" onclick="showTitleDetail('a2007')">Ver</button><div class="title-detail" id="a2007">Tricampeonato con Borghi.</div></td></tr>
+                <tr><td>Clausura 2007</td><td><button class="title-btn" onclick="showTitleDetail('c2007')">Ver</button><div class="title-detail" id="c2007">Tetracampeonato; venció U. de Concepción.</div></td></tr>
+                <tr><td>Clausura 2008</td><td><button class="title-btn" onclick="showTitleDetail('c2008')">Ver</button><div class="title-detail" id="c2008">Con Barticciotto; Barrios 37 goles.</div></td></tr>
+                <tr><td>Clausura 2009</td><td><button class="title-btn" onclick="showTitleDetail('c2009')">Ver</button><div class="title-detail" id="c2009">Venció U. Católica en playoffs.</div></td></tr>
+                <tr><td>Clausura 2014</td><td><button class="title-btn" onclick="showTitleDetail('c2014')">Ver</button><div class="title-detail" id="c2014">Estrella 30; invicto hasta fecha 13; con Paredes.</div></td></tr>
+                <tr><td>Apertura 2015</td><td><button class="title-btn" onclick="showTitleDetail('a2015')">Ver</button><div class="title-detail" id="a2015">Con Tapia.</div></td></tr>
+                <tr><td>Transición 2017</td><td><button class="title-btn" onclick="showTitleDetail('t2017')">Ver</button><div class="title-detail" id="t2017">Estrella 32; con Guede; Paredes y Valdivia.</div></td></tr>
+                <tr><td>2022</td><td><button class="title-btn" onclick="showTitleDetail('p2022')">Ver</button><div class="title-detail" id="p2022">Estrella 33; con Quinteros.</div></td></tr>
+                <tr><td>2024</td><td><button class="title-btn" onclick="showTitleDetail('p2024')">Ver</button><div class="title-detail" id="p2024">Estrella 34; con Almirón; remontada a U. de Chile.</div></td></tr>
+            </table>
+            <h3>Copa Chile (14 títulos)</h3>
+            <table>
+                <tr><th>Año</th><th>Detalles</th></tr>
+                <tr><td>1958</td><td><button class="title-btn" onclick="showTitleDetail('cc1958')">Ver</button><div class="title-detail" id="cc1958">Primer título.</div></td></tr>
+                <tr><td>1974</td><td><button class="title-btn" onclick="showTitleDetail('cc1974')">Ver</button><div class="title-detail" id="cc1974">En era de Caszely.</div></td></tr>
+                <tr><td>1981</td><td><button class="title-btn" onclick="showTitleDetail('cc1981')">Ver</button><div class="title-detail" id="cc1981">Con García.</div></td></tr>
+                <tr><td>1982</td><td><button class="title-btn" onclick="showTitleDetail('cc1982')">Ver</button><div class="title-detail" id="cc1982">Bicampeonato.</div></td></tr>
+                <tr><td>1985</td><td><button class="title-btn" onclick="showTitleDetail('cc1985')">Ver</button><div class="title-detail" id="cc1985">Era Salah.</div></td></tr>
+                <tr><td>1988</td><td><button class="title-btn" onclick="showTitleDetail('cc1988')">Ver</button><div class="title-detail" id="cc1988">Con Jozić.</div></td></tr>
+                <tr><td>1989</td><td><button class="title-btn" onclick="showTitleDetail('cc1989')">Ver</button><div class="title-detail" id="cc1989">Bicampeonato.</div></td></tr>
+                <tr><td>1990</td><td><button class="title-btn" onclick="showTitleDetail('cc1990')">Ver</button><div class="title-detail" id="cc1990">Tricampeonato Copa.</div></td></tr>
+                <tr><td>1994</td><td><button class="title-btn" onclick="showTitleDetail('cc1994')">Ver</button><div class="title-detail" id="cc1994">Con Benítez.</div></td></tr>
+                <tr><td>1996</td><td><button class="title-btn" onclick="showTitleDetail('cc1996')">Ver</button><div class="title-detail" id="cc1996">Con Benítez.</div></td></tr>
+                <tr><td>2016</td><td><button class="title-btn" onclick="showTitleDetail('cc2016')">Ver</button><div class="title-detail" id="cc2016">Con Tapia.</div></td></tr>
+                <tr><td>2019</td><td><button class="title-btn" onclick="showTitleDetail('cc2019')">Ver</button><div class="title-detail" id="cc2019">Era reciente.</div></td></tr>
+                <tr><td>2021</td><td><button class="title-btn" onclick="showTitleDetail('cc2021')">Ver</button><div class="title-detail" id="cc2021">En pandemia.</div></td></tr>
+                <tr><td>2023</td><td><button class="title-btn" onclick="showTitleDetail('cc2023')">Ver</button><div class="title-detail" id="cc2023">14ª estrella; venció Magallanes.</div></td></tr>
+            </table>
+            <h3>Supercopa de Chile (4 títulos)</h3>
+            <table>
+                <tr><th>Año</th><th>Detalles</th></tr>
+                <tr><td>2017</td><td><button class="title-btn" onclick="showTitleDetail('s2017')">Ver</button><div class="title-detail" id="s2017">Primer título.</div></td></tr>
+                <tr><td>2018</td><td><button class="title-btn" onclick="showTitleDetail('s2018')">Ver</button><div class="title-detail" id="s2018">Venció Santiago Wanderers 3-0.</div></td></tr>
+                <tr><td>2022</td><td><button class="title-btn" onclick="showTitleDetail('s2022')">Ver</button><div class="title-detail" id="s2022">Venció U. Católica.</div></td></tr>
+                <tr><td>2024</td><td><button class="title-btn" onclick="showTitleDetail('s2024')">Ver</button><div class="title-detail" id="s2024">Venció Huachipato.</div></td></tr>
+            </table>
+            <h3>Títulos Internacionales</h3>
+            <table>
+                <tr><th>Competencia</th><th>Año</th><th>Detalles</th></tr>
+                <tr><td>Copa Libertadores</td><td>1991</td><td><button class="title-btn" onclick="showTitleDetail('lib1991')">Ver</button><div class="title-detail" id="lib1991">Único chileno; 3-0 a Olimpia; Jozić; goles Pérez y Herrera.</div></td></tr>
+                <tr><td>Recopa Sudamericana</td><td>1992</td><td><button class="title-btn" onclick="showTitleDetail('rec1992')">Ver</button><div class="title-detail" id="rec1992">Venció Cruzeiro por penales.</div></td></tr>
+                <tr><td>Copa Interamericana</td><td>1992</td><td><button class="title-btn" onclick="showTitleDetail('int1992')">Ver</button><div class="title-detail" id="int1992">Venció Puebla.</div></td></tr>
+            </table>
+            <h3>Era Amateur y Otros</h3>
+            <ul>
+                <li>Liga Metropolitana 1925 (invicto).</li>
+                <li>Liga Central 1928, 1929 (invicto 1928).</li>
+                <li>Asociación Football Santiago 1930 (invicto prolongado).</li>
+                <li>Campeonato Apertura 1933, 1938, 1940.</li>
+                <li>Campeonato Nacional Football 1936.</li>
+                <li>Campeonato Absoluto 1937.</li>
+            </ul>
+        </section>
+        <section id="jugadores-historicos">
+            <h2>Jugadores Históricos</h2>
+            <table>
+                <tr><th>Nombre</th><th>Posición</th><th>Época/Logros</th></tr>
+                <tr><td>David Arellano</td><td>Delantero</td><td>1925-1927: Fundador, capitán, gira europea.</td></tr>
+                <tr><td>Guillermo Saavedra</td><td>Mediocampista</td><td>1920s-1930s: Capitán, DT interino.</td></tr>
+                <tr><td>Guillermo Subiabre</td><td>Delantero</td><td>1920s: Clave en primeros años.</td></tr>
+                <tr><td>Alfonso Domínguez</td><td>Delantero</td><td>1930s: Goleador 1939 (32 goles).</td></tr>
+                <tr><td>Misael Escuti</td><td>Arquero</td><td>1940s-1960s: 19 temporadas, 417 partidos.</td></tr>
+                <tr><td>Jorge Robledo</td><td>Delantero</td><td>1950s: Títulos 1953, 1956.</td></tr>
+                <tr><td>Luis Hernán Álvarez</td><td>Delantero</td><td>1960s: 37 goles en 1963.</td></tr>
+                <tr><td>Carlos Caszely</td><td>Delantero</td><td>1967-1985: Máximo goleador (208 goles), títulos 1972, 1979.</td></tr>
+                <tr><td>Francisco Valdés</td><td>Delantero</td><td>1970s: 206 goles, título 1972.</td></tr>
+                <tr><td>Severino Vasconcelos</td><td>Delantero</td><td>1970s-1980s: Título 1979.</td></tr>
+                <tr><td>Lizardo Garrido</td><td>Defensor</td><td>1979-1993: +560 partidos, 15 títulos.</td></tr>
+                <tr><td>Leonel Herrera</td><td>Mediocampista</td><td>1980s-1990s: 556 partidos, goles en final Libertadores 1991.</td></tr>
+                <tr><td>Luis Pérez</td><td>Mediocampista</td><td>1990s: Goles en final Libertadores 1991.</td></tr>
+                <tr><td>Humberto Suazo</td><td>Delantero</td><td>2000s: 47 goles en 2006, tetracampeonato.</td></tr>
+                <tr><td>Lucas Barrios</td><td>Delantero</td><td>2008: 37 goles, Clausura 2008.</td></tr>
+                <tr><td>Esteban Paredes</td><td>Delantero</td><td>2010s: 198 goles, estrella 30 (2014).</td></tr>
+                <tr><td>Arturo Vidal</td><td>Mediocampista</td><td>2000s: Canterano, tetracampeonato 2006-2007.</td></tr>
+                <tr><td>Jaime Pizarro</td><td>Mediocampista</td><td>1980s-1990s: Capitán, títulos múltiples, DT posterior.</td></tr>
+                <tr><td>Raúl Muñoz</td><td>Mediocampista</td><td>1960s: Leyenda de la generación dorada.</td></tr>
+                <tr><td>Elías Figueroa</td><td>Defensor</td><td>1970s: "Don Elías", títulos 1972.</td></tr>
+            </table>
+        </section>
+        <section id="jugadores-actuales">
+            <h2>Plantilla Actual 2025</h2>
+            <table>
+                <tr><th>Posición</th><th>Jugador</th><th>Edad</th></tr>
+                <tr><td>Arqueros</td><td>Brayan Cortés</td><td>34</td></tr>
+                <tr><td></td><td>Fernando de Paul</td><td>34</td></tr>
+                <tr><td></td><td>Eduardo Villanueva</td><td>20</td></tr>
+                <tr><td>Defensas</td><td>Sebastián Vegas</td><td>28</td></tr>
+                <tr><td></td><td>Alan Saldivia</td><td>23</td></tr>
+                <tr><td></td><td>Jonathan Villagra</td><td>24</td></tr>
+                <tr><td></td><td>Emiliano Amor</td><td>30</td></tr>
+                <tr><td></td><td>Daniel Gutiérrez</td><td>22</td></tr>
+                <tr><td></td><td>Cristián Riquelme</td><td>21</td></tr>
+                <tr><td></td><td>Erick Wiemberg</td><td>31</td></tr>
+                <tr><td></td><td>Bruno Gutiérrez</td><td>23</td></tr>
+                <tr><td></td><td>Óscar Opazo</td><td>34</td></tr>
+                <tr><td></td><td>Mauricio Isla</td><td>37</td></tr>
+                <tr><td>Mediocampistas</td><td>Vicente Pizarro</td><td>22</td></tr>
+                <tr><td></td><td>Víctor Méndez</td><td>26</td></tr>
+                <tr><td></td><td>Tomás Alarcón</td><td>26</td></tr>
+                <tr><td></td><td>Esteban Pavez</td><td>35</td></tr>
+                <tr><td></td><td>Arturo Vidal</td><td>38</td></tr>
+                <tr><td></td><td>Claudio Aquino</td><td>34</td></tr>
+                <tr><td>Delanteros</td><td>Lucas Cepeda</td><td>22</td></tr>
+                <tr><td></td><td>Alexander Oroz</td><td>22</td></tr>
+                <tr><td></td><td>Leandro Hernández</td><td>20</td></tr>
+                <tr><td></td><td>Francisco Marchant</td><td>19</td></tr>
+                <tr><td></td><td>Marcos Bolados</td><td>29</td></tr>
+                <tr><td></td><td>Salomón Rodríguez</td><td>25</td></tr>
+                <tr><td></td><td>Javier Correa</td><td>32</td></tr>
+                <tr><td></td><td>Mauricio Montes</td><td>21</td></tr>
+                <tr><td></td><td>Marcelo Javier</td><td>24</td></tr>
+            </table>
+        </section>
+        <section id="estadisticas">
+            <h2>Estadísticas Actuales (Primera División 2025)</h2>
+            <p>Como defensores del título de 2024, Colo-Colo compite en la Primera División 2025. A octubre 2025, se encuentra en media tabla, con victorias clave como el 4-0 ante Deportes Iquique. Líderes actuales: Coquimbo Unido.</p>
+            <button onclick="fetchStats()">Cargar Estadísticas Actuales</button>
+            <div id="stats">Posición aproximada: Media tabla (actualización dinámica via API).</div>
+        </section>
+        <section id="resultados">
+            <h2>Resultados Recientes</h2>
+            <p>Últimos partidos de 2025 (hasta octubre):</p>
+            <div id="static-results">
+                <ul>
+                    <li>Colo-Colo 4-0 Deportes Iquique (14 de septiembre, Jornada 23, Liga de Primera).</li>
+                    <li>Próximo: Coquimbo Unido vs Colo-Colo (19 de octubre, Jornada 24, Liga de Primera).</li>
+                    <li>Próximo: Colo-Colo vs Limache (26 de octubre, Jornada 25, Liga de Primera).</li>
+                </ul>
+            </div>
+            <button onclick="fetchResults()">Cargar Más Resultados via API</button>
+            <div id="results">Resultados adicionales cargados dinámicamente (si API responde).</div>
+        </section>
+        <section id="femenino">
+            <h2>Fútbol Femenino</h2>
+            <p>Desde 2007, el equipo femenino de Colo-Colo milita en la Primera División de fútbol femenino de Chile, torneo que ha ganado en 16 oportunidades, siendo el más laureado. Su mayor logro internacional es la Copa Libertadores Femenina 2012, único club chileno en ganarla.</p>
+            <h3>Plantilla Destacada 2025</h3>
+            <table>
+                <tr><th>Número</th><th>Jugadora</th></tr>
+                <tr><td>1</td><td>Ryann Torrero (Arquera)</td></tr>
+                <tr><td>30</td><td>Javiera Díaz</td></tr>
+                <tr><td>31</td><td>Catalina Mellado</td></tr>
+                <tr><td>3</td><td>Corina Clavijo</td></tr>
+                <tr><td>5</td><td>Sofía Barrios</td></tr>
+            </table>
+        </section>
+        <section id="inferiores">
+            <h2>Inferiores y Categorías Juveniles</h2>
+            <p>El Fútbol Joven de Colo-Colo abarca categorías desde Sub 8 hasta Sub 20, con enfoque en la formación de jugadores para el primer equipo.</p>
+            <ul>
+                <li>Sub 20, Sub 16: Triunfos en superclásicos</li>
+                <li>Sub 15: Tercer lugar en Nike Premier Cup</li>
+            </ul>
+        </section>
+        <section id="otras-ramas">
+            <h2>Otras Ramas Deportivas</h2>
+            <p>Ramas activas incluyen básquetbol, futsal y vóley. Históricamente, tuvo patín carrera, rugby, tenis de mesa.</p>
+            <ul>
+                <li>Básquetbol: Equipos en filiales</li>
+                <li>Futsal y Vóley: Búsqueda de deportistas</li>
+            </ul>
+        </section>
+        <section id="dirigencia">
+            <h2>Dirigencia Actual</h2>
+            <ul>
+                <li>Presidente Blanco y Negro S.A.: Aníbal Mosa</li>
+            </ul>
+        </section>
+        <section id="club-social">
+            <h2>Club Social</h2>
+            <p>Escuelas formativas, equipo femenino y museo en el Monumental.</p>
+        </section>
+        <section id="hinchada">
+            <h2>Hinchada</h2>
+            <p>Garra Blanca, la más apasionada de Chile.</p>
+        </section>
+        <section id="estadio">
+            <h2>Estadio Monumental</h2>
+            <p>Capacidad 47.347, hogar del club desde 1989.</p>
+        </section>
+        <section id="fan-quiz">
+            <h2>Trivia de Hinchas</h2>
+            <p>¿Año de la Libertadores?</p>
+            <select id="quiz-question">
+                <option value="">Selecciona</option>
+                <option value="1991">1991</option>
+                <option value="1989">1989</option>
+            </select>
+            <button onclick="checkQuizAnswer()">Verificar</button>
+            <div id="quiz-result"></div>
+        </section>
+        <section id="api-section">
+            <h2>Datos del Equipo</h2>
+            <button onclick="fetchTeamData()">Cargar Datos</button>
+            <div id="matches">Datos del equipo: Fundado 1925, Estadio Monumental (actualización dinámica).</div>
+        </section>
+    </main>
+    <script>
+        function showTitleDetail(id) {
+            const detail = document.getElementById(id);
+            detail.style.display = detail.style.display === 'block' ? 'none' : 'block';
+        }
+
+        async function fetchResults() {
+            const apiUrl = 'https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=134597';
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error('Respuesta no OK');
+                const data = await response.json();
+                const events = data.events || [];
+                let html = '<ul>';
+                events.slice(0, 5).forEach(event => {
+                    html += `<li>${event.strEvent} (${event.intHomeScore || '?'} - ${event.intAwayScore || '?'}) - ${event.strDate || ''}</li>`;
+                });
+                html += '</ul>';
+                document.getElementById('results').innerHTML = html;
+                document.getElementById('results').style.display = 'block';
+            } catch (error) {
+                console.error('Error API resultados:', error);
+                document.getElementById('results').innerHTML = '<p>No se pudieron cargar más resultados dinámicos. Ver resultados estáticos arriba. (Posible límite de API o conexión).</p>';
+                document.getElementById('results').style.display = 'block';
+            }
+        }
+
+        async function fetchStats() {
+            const apiUrl = 'https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=4627&s=2025';
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error('Respuesta no OK');
+                const data = await response.json();
+                const table = data.table || [];
+                const coloPosition = table.find(team => team.strTeam === 'Colo-Colo');
+                if (coloPosition) {
+                    document.getElementById('stats').innerHTML = `<p>Posición: ${coloPosition.intPosition}, Puntos: ${coloPosition.intPoints}, PJ: ${coloPosition.intPlayed}, G: ${coloPosition.intGoalsFor}, GC: ${coloPosition.intGoalsAgainst}</p>`;
+                } else {
+                    document.getElementById('stats').innerHTML = '<p>Colo-Colo no encontrado en tabla (verifica temporada).</p>';
+                }
+                document.getElementById('stats').style.display = 'block';
+            } catch (error) {
+                console.error('Error API stats:', error);
+                document.getElementById('stats').innerHTML = '<p>No se pudieron cargar estadísticas dinámicas. Posición actual: Media tabla (octubre 2025). Consulta ESPN o sitio oficial.</p>';
+                document.getElementById('stats').style.display = 'block';
+            }
+        }
+
+        async function fetchTeamData() {
+            const apiUrl = 'https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=Colo-Colo';
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error('Respuesta no OK');
+                const data = await response.json();
+                const team = data.teams ? data.teams[0] : null;
+                if (team) {
+                    document.getElementById('matches').innerHTML = `
+                        <h3>${team.strTeam}</h3>
+                        <img src="${team.strTeamBadge}" alt="Badge" style="max-width: 150px; border-radius: 5px;">
+                        <p>Estadio: ${team.strStadium}</p>
+                        <p>Fundado: ${team.intFormedYear}</p>
+                        <p>Liga: ${team.strLeague}</p>
+                        <p>Descripción: ${team.strDescriptionEN.substring(0, 200)}...</p>
+                    `;
+                    document.getElementById('matches').style.display = 'block';
+                } else {
+                    document.getElementById('matches').innerHTML = '<p>No se encontraron datos del equipo.</p>';
+                    document.getElementById('matches').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error API equipo:', error);
+                document.getElementById('matches').innerHTML = '<p>No se pudieron cargar datos dinámicos del equipo. Fundado: 1925, Estadio: Monumental David Arellano (47.347 capacidad). Verifica conexión o límites de API gratuita.</p>';
+                document.getElementById('matches').style.display = 'block';
+            }
+        }
+
+        function checkQuizAnswer() {
+            const answer = document.getElementById('quiz-question').value;
+            const result = document.getElementById('quiz-result');
+            if (answer === '1991') {
+                result.innerHTML = '¡Correcto! Colo-Colo ganó la Copa Libertadores en 1991.';
+                result.style.color = 'green';
+            } else {
+                result.innerHTML = 'Incorrecto, la respuesta correcta es 1991.';
+                result.style.color = 'red';
+            }
+            result.style.display = 'block';
+        }
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        window.addEventListener('load', () => {
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('stats').style.display = 'block';
+            document.getElementById('matches').style.display = 'block';
+        });
+    </script>
+</body>
+</html>
